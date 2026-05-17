@@ -778,6 +778,21 @@ These environment variables set the default base URL for each LLM provider. Per-
   - Uses Azure Identity `DefaultAzureCredential` with token scope `https://ai.azure.com/.default`
   - Claude deployments must already exist in the Azure resource. Microsoft lists additional Claude prerequisites: paid eligible subscription, supported region, Azure Marketplace access for partner models, permission to subscribe to model offerings, and Contributor or Owner role on the resource group. Azure also requires Anthropic deployment metadata: `industry`, `organizationName`, and `countryCode`.
 
+- **Anthropic Workload Identity Federation (keyless auth)** - Configure Archestra to authenticate to Anthropic using short-lived bearer tokens exchanged from an OIDC JWT, instead of a long-lived `sk-ant-api...` key.
+  - When enabled, Archestra exchanges the IdP JWT at `POST /v1/oauth/token` and sends `Authorization: Bearer <token>` to Anthropic.
+  - These env vars are modeled after Anthropic's documented WIF environment variables, but prefixed with `ARCHESTRA_`.
+  - Required:
+    - **`ARCHESTRA_ANTHROPIC_FEDERATION_RULE_ID`** - Anthropic federation rule ID (`fdrl_...`)
+    - **`ARCHESTRA_ANTHROPIC_ORGANIZATION_ID`** - Anthropic organization UUID
+    - **`ARCHESTRA_ANTHROPIC_SERVICE_ACCOUNT_ID`** - Anthropic service account ID (`svac_...`)
+    - **`ARCHESTRA_ANTHROPIC_IDENTITY_TOKEN_FILE`** (recommended) - Filesystem path to the IdP-issued JWT (the token is re-read on each exchange)
+  - Optional:
+    - **`ARCHESTRA_ANTHROPIC_WORKSPACE_ID`** - Workspace ID (`wrkspc_...`) or `default`
+    - **`ARCHESTRA_ANTHROPIC_IDENTITY_TOKEN`** - Literal JWT value (use when a file is not available)
+  - Notes:
+    - Do not set `ARCHESTRA_CHAT_ANTHROPIC_API_KEY` when using WIF; an API key takes precedence over federation.
+    - See Anthropic's WIF docs for setup: https://platform.claude.com/docs/en/manage-claude/workload-identity-federation
+
 - **`ARCHESTRA_GEMINI_BASE_URL`** - Override the Google Gemini API base URL.
   - Default: `https://generativelanguage.googleapis.com`
   - Use this to point to your own proxy or other custom endpoints

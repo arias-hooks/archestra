@@ -2,6 +2,10 @@ import {
   getAzureAiFoundryBearerTokenProvider,
   isAnthropicAzureFoundryEntraIdEnabled,
 } from "@/clients/azure-openai-credentials";
+import {
+  getAnthropicWorkloadIdentityFederationBearerTokenProvider,
+  isAnthropicWorkloadIdentityFederationEnabled,
+} from "@/clients/anthropic-wif-credentials";
 import config from "@/config";
 import logger from "@/logging";
 import type { Anthropic } from "@/types";
@@ -49,6 +53,12 @@ async function getAnthropicAuthHeaders(
 ): Promise<Record<string, string>> {
   if (apiKey) {
     return { "x-api-key": apiKey };
+  }
+
+  if (isAnthropicWorkloadIdentityFederationEnabled()) {
+    const tokenProvider =
+      getAnthropicWorkloadIdentityFederationBearerTokenProvider();
+    return { Authorization: `Bearer ${await tokenProvider()}` };
   }
 
   if (!isAnthropicAzureFoundryEntraIdEnabled()) {

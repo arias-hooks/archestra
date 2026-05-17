@@ -74,6 +74,12 @@ Model Router translation is text-first. Anthropic, Gemini, and Cohere routes cur
 - **Authentication**: Pass your Anthropic API key in the `x-api-key` header
 - **Messages path**: `POST /v1/anthropic/{profile-id}/v1/messages`
 
+### Anthropic Workload Identity Federation (keyless auth)
+
+Anthropic supports [Workload Identity Federation](https://platform.claude.com/docs/en/manage-claude/workload-identity-federation), which lets servers authenticate with short-lived bearer tokens exchanged from an OIDC JWT, instead of long-lived `sk-ant-api...` keys.
+
+To enable this in Archestra, configure the `ARCHESTRA_ANTHROPIC_*` federation env vars under [Deployment - Environment Variables](/docs/platform-deployment#llm-provider-configuration). When WIF is enabled, Archestra exchanges the IdP JWT at `POST /v1/oauth/token` and sends `Authorization: Bearer <token>` to Anthropic.
+
 ### Anthropic on Microsoft Foundry
 
 Claude models deployed in Microsoft Foundry use the Anthropic Messages API at `https://<resource>.services.ai.azure.com/anthropic`. Set `ARCHESTRA_ANTHROPIC_BASE_URL` to that `/anthropic` base URL. For keyless Microsoft Entra ID authentication, also set `ARCHESTRA_ANTHROPIC_AZURE_FOUNDRY_ENTRA_ID_ENABLED=true`; Archestra sends a bearer token scoped to `https://ai.azure.com/.default`.

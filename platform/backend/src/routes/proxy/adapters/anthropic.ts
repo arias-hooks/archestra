@@ -6,6 +6,10 @@ import {
   getAzureAiFoundryBearerTokenProvider,
   isAnthropicAzureFoundryEntraIdEnabled,
 } from "@/clients/azure-openai-credentials";
+import {
+  getAnthropicWorkloadIdentityFederationBearerTokenProvider,
+  isAnthropicWorkloadIdentityFederationEnabled,
+} from "@/clients/anthropic-wif-credentials";
 import config from "@/config";
 import logger from "@/logging";
 import { ModelModel } from "@/models";
@@ -1172,6 +1176,20 @@ export const anthropicAdapterFactory: LLMProvider<
       });
     }
 
+    if (!apiKey && isAnthropicWorkloadIdentityFederationEnabled()) {
+      return new AnthropicProvider({
+        apiKey: null,
+        authToken: null,
+        baseURL: options.baseUrl,
+        fetch: createAnthropicWifFetch(customFetch),
+        defaultHeaders: {
+          ...options.defaultHeaders,
+          // The fetch wrapper injects a short-lived WIF access token on every request.
+          Authorization: "Bearer <anthropic-wif>",
+        },
+      });
+    }
+
     return new AnthropicProvider({
       apiKey: regularApiKey,
       authToken: token,
@@ -1247,6 +1265,23 @@ function createAnthropicAzureFoundryFetch(
 ): typeof globalThis.fetch {
   return async (input, init) => {
     const tokenProvider = getAzureAiFoundryBearerTokenProvider();
+    const headers = new Headers(init?.headers);
+    headers.set("Authorization", `Bearer ${await tokenProvider()}`);
+
+    const fetchFn = baseFetch ?? globalThis.fetch;
+    return fetchFn(input, {
+      ...init,
+      headers,
+    });
+  };
+}
+
+function createAnthropicWifFetch(
+  baseFetch: typeof globalThis.fetch | undefined,
+): typeof globalThis.fetch {
+  return async (input, init) => {
+    const tokenProvider =
+      getAnthropicWorkloadIdentityFederationBearerTokenProvider();
     const headers = new Headers(init?.headers);
     headers.set("Authorization", `Bearer ${await tokenProvider()}`);
 
